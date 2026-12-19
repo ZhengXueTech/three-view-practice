@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>三視圖練習板</title>
+<meta name="claude:search" content="三視圖練習板：左邊是鎖定視角、標好尺寸的等角立體圖，右邊是方格畫布，學生用類似 AutoCAD 的直線、矩形、圓工具與指令列座標輸入（@dx,dy、@長度<角度），配合物件鎖點與正交，畫出第三角法的前視圖、俯視圖、右側視圖。按公布答案後，正確三視圖以紅線疊在畫布上並計算覆蓋率，立體圖變成可以旋轉的 3D 模型。類似製圖課的三視圖練習卷與互動 CAD 檢視器。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#14171a);--card:light-dark(#fff,#1d2125);--ink:light-dark(#15191d,#e8eaec);--mut:light-dark(#5d6670,#9aa3ad);--line:light-dark(#d9dde0,#2f353b);--acc:#d62f2f;--pen:light-dark(#1d4ed8,#7aa2ff);--grid:light-dark(#e8ecef,#232830);--grid2:light-dark(#cfd6dc,#343b44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1400px;margin:auto;padding:18px 16px 8px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;font-weight:900}
+.sub{color:var(--mut);margin:4px 0 0}
+#qs{display:flex;gap:6px;flex-wrap:wrap}
+#qs button{min-width:44px;padding:0 10px}
+</style>
+<header>
+  <div><h1>三視圖練習板</h1><p class="sub">看左邊立體圖，在右邊方格用第三角法畫出前、俯、右側三視圖</p></div>
+  <div id="qs" role="tablist" aria-label="題目"></div>
+</header>
+<style>
+main{max-width:1400px;margin:auto;padding:8px 16px 32px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ph b{font-size:17px}
+#view{position:relative;aspect-ratio:1/0.95;background:#fff}
+#view img{width:100%;height:100%;object-fit:contain;display:block}
+#three{position:absolute;inset:0;display:none;touch-action:none}
+#lock{position:absolute;left:10px;bottom:10px;background:#15191dcc;color:#fff;font-size:13px;padding:4px 10px;border-radius:99px}
+#ask{padding:12px 14px;margin:0}
+#ansbox{display:none;margin:0 14px 14px;padding:12px 14px;border-radius:10px;background:light-dark(#fdecec,#3a1d1d);border-left:4px solid var(--acc)}
+#ansbox b{color:var(--acc)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center}
+.tools .sp{flex:1}.tools .gap{width:8px}
+.tools button{padding:0 11px}
+#wrap{position:relative;background:var(--card);overflow:hidden}
+#cv{display:block;touch-action:none;cursor:none}
+#wrap.pan #cv{cursor:grab}
+.cmdbar{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);background:light-dark(#f2f4f6,#171a1e);flex-wrap:wrap}
+#prompt{font-size:14px;color:var(--ink);flex:1 1 260px}
+#prompt b{font-family:ui-monospace,monospace;color:var(--pen)}
+#cmd{font:16px ui-monospace,monospace;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:min(220px,100%)}
+#cmd:focus{outline:3px solid var(--pen);outline-offset:1px}
+.status{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 14px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
+#score{color:var(--acc);font-weight:700}
+.tip{padding:6px 14px;font-size:14px;color:var(--mut);border-bottom:1px solid var(--line)}
+.tip summary{cursor:pointer;color:var(--pen)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:8px 0}.keys b{font-family:ui-monospace,monospace;color:var(--ink);white-space:nowrap}
+#selbar{background:light-dark(#fff4e0,#3a2e17)}
+#reveal{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+#msg{color:var(--acc)}
+</style>
+<main>
+  <section class="panel">
+    <div class="ph"><b id="qname">載入中…</b><button id="flip" hidden>看題目圖</button></div>
+    <div id="view"><img id="qimg" alt="題目等角立體圖"><div id="three"></div><span id="lock">視角已鎖定</span></div>
+    <p id="ask"></p>
+    <div id="ansbox"></div>
+  </section>
+  <section class="panel">
+    <div class="tools" role="toolbar" aria-label="繪圖工具">
+      <button data-t="line" class="on" title="直線 LINE，快捷鍵 L">直線 L</button>
+      <button data-t="rect" title="矩形 RECTANG，快捷鍵 R">矩形 R</button>
+      <button data-t="circle" title="圓 CIRCLE，快捷鍵 C">圓 C</button>
+      <button data-t="edit" title="修改：選取、拖端點、移動，快捷鍵 M">修改 M</button>
+      <button data-t="erase" title="刪除 ERASE，快捷鍵 E">刪除 E</button>
+      <button data-t="pan" title="平移 PAN，快捷鍵 P；也可按住滑鼠中鍵">平移 P</button>
+      <span class="gap"></span>
+      <button id="ltype" title="切換線型，快捷鍵 H">線型：實線 H</button>
+      <button id="osnap" class="on" aria-pressed="true" title="物件鎖點（端點／中點／圓心），F3">鎖點 F3</button>
+      <button id="ortho" class="on" aria-pressed="true" title="正交與 45° 吸附，F8">正交 F8</button>
+      <span class="gap"></span>
+      <button id="undo" title="Ctrl+Z">復原</button><button id="redo" title="Ctrl+Y">重做</button>
+      <button id="fit" title="全圖顯示（雙擊滑鼠中鍵）">全圖</button>
+      <button id="clear">清除</button>
+      <span class="sp"></span>
+      <button id="reveal">公布答案</button>
+    </div>
+    <details class="tip"><summary>操作說明與快捷鍵（跟 AutoCAD 習慣一致）</summary>
+      <div class="keys">
+        <b>L ／ R ／ C</b><span>直線、矩形、圓（也可以在指令列輸入 LINE、REC、CIRCLE）</span>
+        <b>M ／ E ／ P</b><span>修改、刪除、平移</span>
+        <b>H</b><span>切換線型：實線 ↔ 虛線（隱藏線）</span>
+        <b>空白鍵／Enter</b><span>結束目前指令；指令列空白時重複上一個指令</span>
+        <b>Esc／右鍵</b><span>取消</span>
+        <b>F3 ／ F8</b><span>物件鎖點（□端點 △中點 ○圓心）／正交與 45°</span>
+        <b>x,y</b><span>絕對座標，以該視圖的原點為 0,0</span>
+        <b>@dx,dy</b><span>相對座標，例如 @20,-5</span>
+        <b>@長度&lt;角度</b><span>極座標，例如 @30&lt;45（角度逆時針，0° 朝右）</span>
+        <b>單一數字</b><span>直接距離：沿游標方向畫這個長度；45° 方向是水平距離。畫圓時是半徑，D14 是直徑</span>
+        <b>滾輪／中鍵拖曳</b><span>以游標為中心縮放／平移；雙擊中鍵全圖。手機用雙指</span>
+        <b>Delete ／ Tab</b><span>修改模式下：刪除選取物件／切換實虛線</span>
+        <b>Ctrl+Z ／ Ctrl+Y</b><span>復原／重做</span>
+      </div>
+    </details>
+    <div id="wrap"><canvas id="cv"></canvas></div>
+    <div id="selbar" class="tools" hidden><span id="selinfo">已選取</span><span class="sp"></span><button id="s-type">改成虛線</button><button id="s-del">刪除</button><button id="s-done">完成</button></div>
+    <div class="cmdbar"><span id="prompt"></span><input id="cmd" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="直接打字，不用點這裡" aria-label="指令列"><button id="go">輸入</button></div>
+    <div class="status"><span id="pos">游標：—</span><span id="msg"></span><span id="score"></span></div>
+  </section>
+</main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+{
+const $=i=>document.getElementById(i);
+const G=20;
+let Q=[], st={cur:0,draws:{},shown:{}}, three=null, show3D=false;
+try{const s=JSON.parse(localStorage.getItem('tv-v1')||'null');if(s&&s.draws)st={...st,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem('tv-v1',JSON.stringify(st))}catch(e){}};
+const q=()=>Q[st.cur];
+const ents=()=>{const a=st.draws[st.cur]||(st.draws[st.cur]=[]);for(const e of a)if(!e.t)e.t='l';return a};
+let tool='line', lastTool='line', dash=false, ortho=true, osnap=true, pts=[], cur=null, raw=null, sel=null, drag=null, hist=[], fut=[];
+const NAMES={line:'LINE',rect:'RECTANG',circle:'CIRCLE',edit:'MODIFY',erase:'ERASE',pan:'PAN'};
+// ---------- view ----------
+const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
+let V={s:4,x0:0,y1:0,w:300,h:300,dpr:1};
+const toS=(x,y)=>[(x-V.x0)*V.s,(V.y1-y)*V.s];
+const toW=(px,py)=>[V.x0+px/V.s,V.y1-py/V.s];
+function ext(){const {L,D,H}=q();return [-14,-12,L+G+D+8,H+G+D+12]}
+function size(){const [a,b,c,d]=ext(),w=wrap.clientWidth,h=Math.round(Math.min(innerHeight*0.72,Math.max(320,w*(d-b)/(c-a))));
+  V.w=w;V.h=h;V.dpr=devicePixelRatio||1;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*V.dpr;cv.height=h*V.dpr}
+function fit(){size();const [a,b,c,d]=ext();V.s=Math.min(V.w/(c-a),V.h/(d-b));V.x0=(a+c)/2-V.w/2/V.s;V.y1=(b+d)/2+V.h/2/V.s;draw()}
+function zoomAt(px,py,f){const w=toW(px,py);V.s=Math.max(1,Math.min(80,V.s*f));V.x0=w[0]-px/V.s;V.y1=w[1]+py/V.s;draw()}
+const evS=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function region(p){const {L,H}=q();if(p[1]>H+G/2)return{n:'俯視圖',o:[0,H+G],a:'x',b:'y'};if(p[0]>L+G/2)return{n:'右側視圖',o:[L+G,0],a:'y',b:'z'};return{n:'前視圖',o:[0,0],a:'x',b:'z'}}
+const r1=v=>Math.round(v*10)/10;
+// ---------- geometry ----------
+function dSeg(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+const dEnt=(p,e)=>e.t==='c'?Math.abs(Math.hypot(p[0]-e.c[0],p[1]-e.c[1])-e.r):dSeg(p,e.a,e.b);
+function hit(p,skip){let bi=-1,bd=Math.max(.8,9/V.s);ents().forEach((e,i)=>{if(i===skip)return;const d=dEnt(p,e);if(d<bd){bd=d;bi=i}});return bi}
+function snapPt(w,skip){
+  if(osnap){let best=null,bd=11/V.s;const tr=(p,k)=>{const d=Math.hypot(w[0]-p[0],w[1]-p[1]);if(d<bd){bd=d;best={p:[...p],k}}};
+    ents().forEach((e,i)=>{if(i===skip)return;if(e.t==='c'){tr(e.c,'cen');for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])tr([e.c[0]+dx*e.r,e.c[1]+dy*e.r],'end')}
+      else{tr(e.a,'end');tr(e.b,'end');tr([(e.a[0]+e.b[0])/2,(e.a[1]+e.b[1])/2],'mid')}});
+    if(best)return best}
+  return{p:[Math.round(w[0]),Math.round(w[1])],k:'grid'}}
+function angSnap(a,p){const dx=p[0]-a[0],dy=p[1]-a[1];if(!dx&&!dy)return p;const ang=Math.atan2(dy,dx)*180/Math.PI,k=Math.round(ang/45)*45;
+  if(Math.abs(ang-k)>12)return p;const r=k*Math.PI/180,c=Math.round(Math.cos(r)),s=Math.round(Math.sin(r));
+  if(c&&s){const m=Math.round((Math.abs(dx)+Math.abs(dy))/2);return[a[0]+c*m,a[1]+s*m]}const m=Math.round(Math.hypot(dx,dy));return[a[0]+c*m,a[1]+s*m]}
+function track(w){cur=snapPt(w);const base=pts.length?pts[pts.length-1]:(drag&&drag.draw&&!drag.had?drag.p0:null);if(ortho&&cur.k==='grid'&&base&&tool==='line')cur.p=angSnap(base,cur.p)}
+// ---------- history ----------
+const push=()=>{hist.push(JSON.stringify(ents()));fut=[];if(hist.length>100)hist.shift()};
+const commit=()=>{save();score();draw()};
+function add(e){push();ents().push({...e,d:dash});commit()}
+// ---------- commands ----------
+function prompt(){let t;const n=`<b>${NAMES[tool]}</b> `;
+  if(tool==='line')t=pts.length?'指定下一點［點擊／長度／@dx,dy／@長度&lt;角度］，空白鍵或 Esc 結束':'指定第一點［點擊或 x,y］';
+  else if(tool==='rect')t=pts.length?'指定另一角點［點擊或 @寬,高］':'指定第一角點';
+  else if(tool==='circle')t=pts.length?'指定半徑［點擊、數字，或 D 直徑］':'指定圓心';
+  else if(tool==='edit')t=sel===null?'點選要修改的物件':'拖端點改長度、拖中間移動';
+  else if(tool==='erase')t='點選要刪除的物件（可按住拖過去連續刪）';else t='拖曳移動畫面；滾輪縮放';
+  $('prompt').innerHTML=n+t+`　<span style="color:var(--mut)">線型：${dash?'虛線':'實線'}</span>`}
+function setTool(t){if(t!=='pan'&&t!=='edit'&&t!=='erase')lastTool=t;tool=t;pts=[];setSel(null);
+  document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));wrap.classList.toggle('pan',t==='pan');prompt();draw()}
+function setDash(v){dash=v;$('ltype').textContent=`線型：${dash?'虛線':'實線'} H`;$('ltype').classList.toggle('on',dash);prompt();draw()}
+function pick(p){
+  if(tool==='line'){if(pts.length){const a=pts[pts.length-1];if(a[0]!==p[0]||a[1]!==p[1])add({t:'l',a:[...a],b:[...p]})}pts=[[...p]]}
+  else if(tool==='rect'){if(!pts.length)pts=[[...p]];else{const a=pts[0];if(a[0]!==p[0]&&a[1]!==p[1]){push();const c=[[a[0],a[1]],[p[0],a[1]],[p[0],p[1]],[a[0],p[1]]];for(let i=0;i<4;i++)ents().push({t:'l',a:c[i],b:c[(i+1)%4],d:dash});commit()}pts=[]}}
+  else if(tool==='circle'){if(!pts.length)pts=[[...p]];else{const r=Math.hypot(p[0]-pts[0][0],p[1]-pts[0][1]);if(r>0)add({t:'c',c:[...pts[0]],r:r1(r)});pts=[]}}
+  prompt();draw()}
+const msg=t=>{$('msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').textContent='',3500)};
+const ZY={'ㄅ':'1','ㄉ':'2','ˇ':'3','ˋ':'4','ㄓ':'5','ˊ':'6','˙':'7','ㄚ':'8','ㄞ':'9','ㄢ':'0','ㄦ':'-','ㄝ':',','ㄡ':'.','ㄥ':'/','ㄎ':'d','ㄇ':'a'};
+const norm=s=>[...s].map(c=>{const n=c.charCodeAt(0);if(n>=0xFF01&&n<=0xFF5E)return String.fromCharCode(n-0xFEE0);if(c==='，')return',';if(c==='。')return'.';return ZY[c]??c}).join('');
+function exec(text){
+  text=norm(text);const s=text.trim().toUpperCase().replace(/，/g,',').replace(/＠/g,'@').replace(/＜/g,'<');
+  if(!s){if(pts.length&&tool==='line'){pts=[];prompt();draw()}else setTool(lastTool);return}
+  const al={L:'line',LINE:'line',R:'rect',REC:'rect',RECTANG:'rect',C:'circle',CIRCLE:'circle',M:'edit',MOVE:'edit',E:'erase',ERASE:'erase',P:'pan',PAN:'pan'};
+  if(al[s]){setTool(al[s]);return}
+  if(s==='H'){setDash(!dash);return}if(s==='U'||s==='UNDO'){$('undo').click();return}if(s==='Z'||s==='ZE'){fit();return}
+  const base=pts[pts.length-1];let m,p=null;
+  if(tool==='circle'&&base&&(m=s.match(/^D\s*([\d.]+)$/))){add({t:'c',c:[...base],r:+m[1]/2});pts=[];prompt();draw();return}
+  if(tool==='circle'&&base&&(m=s.match(/^R?\s*([\d.]+)$/))){add({t:'c',c:[...base],r:+m[1]});pts=[];prompt();draw();return}
+  if((m=s.match(/^@(-?[\d.]+),(-?[\d.]+)$/))){if(!base)return msg('要先指定一個點，才能用 @ 相對座標');p=[base[0]+ +m[1],base[1]+ +m[2]]}
+  else if((m=s.match(/^@([\d.]+)<(-?[\d.]+)$/))){if(!base)return msg('要先指定一個點，才能用 @ 極座標');const a=+m[2]*Math.PI/180;p=[r1(base[0]+ +m[1]*Math.cos(a)),r1(base[1]+ +m[1]*Math.sin(a))]}
+  else if((m=s.match(/^(-?[\d.]+),(-?[\d.]+)$/))){const o=region(base||cur?.p||[0,0]).o;p=[o[0]+ +m[1],o[1]+ +m[2]]}
+  else if((m=s.match(/^[\d.]+$/))&&base&&cur){const L_=+s;let dx=cur.p[0]-base[0],dy=cur.p[1]-base[1];if(!dx&&!dy)return msg('先把游標移到要畫的方向');
+    if(dx&&dy&&Math.abs(Math.abs(dx)-Math.abs(dy))<1e-9)p=[base[0]+Math.sign(dx)*L_,base[1]+Math.sign(dy)*L_];
+    else{const n=Math.hypot(dx,dy);p=[r1(base[0]+dx/n*L_),r1(base[1]+dy/n*L_)]}}
+  if(!p)return msg(`無法辨識「${text}」`);
+  pick(p)}
+let buf='';const setBuf=v=>{buf=v;$('cmd').value=v};
+$('cmd').addEventListener('input',()=>{const v=norm($('cmd').value);if(v!==$('cmd').value)$('cmd').value=v;buf=v});
+$('cmd').addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){e.preventDefault();const v=$('cmd').value;setBuf('');$('cmd').blur();exec(v)}
+  else if(e.key===' '&&!$('cmd').value){e.preventDefault();$('cmd').blur();exec('')}
+  else if(e.key==='Escape'){setBuf('');cancel();$('cmd').blur()}});
+$('go').onclick=()=>{const v=$('cmd').value;setBuf('');exec(v)};
+const CODE={Period:'.',NumpadDecimal:'.',Comma:',',Minus:'-',NumpadSubtract:'-',Slash:'/'};
+function keyChar(e){if(e.key&&e.key.length===1&&e.key.charCodeAt(0)<128)return e.key;const c=e.code||'';
+  if(/^Digit\d$/.test(c))return e.shiftKey&&c==='Digit2'?'@':c.slice(5);if(/^Numpad\d$/.test(c))return c.slice(6);
+  if(c==='Comma'&&e.shiftKey)return'<';if(CODE[c])return CODE[c];if(/^Key[A-Z]$/.test(c))return e.shiftKey?c[3]:c[3].toLowerCase();return''}
+function cancel(){pts=[];setSel(null);drag=null;prompt();draw()}
+// ---------- selection / edit ----------
+function setSel(i){sel=i;const e=i!==null?ents()[i]:null;$('selbar').hidden=!e;
+  if(e){$('selinfo').textContent=e.t==='c'?`已選取圓：R ${e.r}（Ø${r1(e.r*2)}）。拖圓心移動、拖右邊的點改半徑`:`已選取直線：長 ${r1(Math.hypot(e.a[0]-e.b[0],e.a[1]-e.b[1]))}。拖端點改長度、拖中間移動`;$('s-type').textContent=e.d?'改成實線':'改成虛線'}
+  prompt();draw()}
+$('s-type').onclick=()=>{const e=ents()[sel];if(!e)return;push();e.d=!e.d;commit();setSel(sel)};
+$('s-del').onclick=()=>{if(sel===null)return;push();ents().splice(sel,1);setSel(null);commit()};
+$('s-done').onclick=()=>setSel(null);
+function handles(e){return e.t==='c'?{c:e.c,r:[e.c[0]+e.r,e.c[1]]}:{a:e.a,b:e.b}}
+// ---------- pointer ----------
+const ptrs=new Map();let pinch=null,lastMid=0;
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,evS(e));
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};drag=null;return}
+  const s=evS(e),w=toW(...s);
+  if(e.button===1){e.preventDefault();const now=performance.now();if(now-lastMid<350){fit();lastMid=0;return}lastMid=now;drag={pan:s};return}
+  if(e.button===2)return;
+  if(tool==='pan'){drag={pan:s};return}
+  if(tool==='erase'){eraseAt(w);drag={erase:1};return}
+  if(tool==='edit'){const tol=12/V.s;
+    if(sel!==null&&ents()[sel]){const h=handles(ents()[sel]);for(const k in h)if(Math.hypot(w[0]-h[k][0],w[1]-h[k][1])<tol){push();drag={h:k};return}}
+    const i=hit(w);if(i>=0){setSel(i);const h=handles(ents()[i]);for(const k in h)if(Math.hypot(w[0]-h[k][0],w[1]-h[k][1])<tol){push();drag={h:k};return}
+      push();drag={move:snapPt(w).p,orig:JSON.parse(JSON.stringify(ents()[i]))}}else setSel(null);return}
+  track(w);drag={draw:1,s0:s,p0:[...cur.p],had:pts.length>0}});
+function eraseAt(w){const i=hit(w);if(i>=0){push();ents().splice(i,1);if(sel===i)setSel(null);commit()}}
+cv.addEventListener('pointermove',e=>{
+  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,evS(e));
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    V.x0-=(m[0]-pinch.m[0])/V.s;V.y1+=(m[1]-pinch.m[1])/V.s;zoomAt(m[0],m[1],d/pinch.d);pinch={d,m};return}
+  const s=evS(e),w=toW(...s);raw=s;
+  if(drag&&drag.pan){V.x0-=(s[0]-drag.pan[0])/V.s;V.y1+=(s[1]-drag.pan[1])/V.s;drag.pan=s;draw();return}
+  if(drag&&drag.erase){eraseAt(w);return}
+  if(drag&&drag.h){const en=ents()[sel],sp=snapPt(w,sel).p;
+    if(en.t==='c'){if(drag.h==='c')en.c=sp;else en.r=Math.max(.5,r1(Math.hypot(sp[0]-en.c[0],sp[1]-en.c[1])))}
+    else{const o=drag.h==='a'?en.b:en.a,sp2=snapPt(w,sel);en[drag.h]=ortho&&sp2.k==='grid'?angSnap(o,sp2.p):sp2.p}
+    cur={p:sp,k:'grid'};setSel(sel);return}
+  if(drag&&drag.move){const sp=snapPt(w,sel).p,dx=sp[0]-drag.move[0],dy=sp[1]-drag.move[1],en=ents()[sel],o=drag.orig;
+    if(en.t==='c')en.c=[o.c[0]+dx,o.c[1]+dy];else{en.a=[o.a[0]+dx,o.a[1]+dy];en.b=[o.b[0]+dx,o.b[1]+dy]}draw();return}
+  track(w);const rg=region(cur.p);$('pos').textContent=`${rg.n}：${rg.a}=${r1(cur.p[0]-rg.o[0])}, ${rg.b}=${r1(cur.p[1]-rg.o[1])}`;draw()});
+function up(e){ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;drag=null;return}
+  if(drag&&(drag.h||drag.move)){const en=ents()[sel];if(en&&en.t==='l'&&en.a[0]===en.b[0]&&en.a[1]===en.b[1]){ents().splice(sel,1);setSel(null)}commit();if(sel!==null)setSel(sel)}
+  else if(drag&&drag.draw){const s=evS(e),moved=Math.hypot(s[0]-drag.s0[0],s[1]-drag.s0[1])>8;
+    if(moved&&!drag.had){pick(drag.p0);pick(cur.p);if(tool==='line'){pts=[];prompt()}}else pick(cur.p)}
+  drag=null;draw()}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);pinch=null;drag=null});
+cv.addEventListener('pointerleave',()=>{raw=null;draw()});
+cv.addEventListener('wheel',e=>{e.preventDefault();const s=evS(e);zoomAt(s[0],s[1],e.deltaY<0?1.15:1/1.15)},{passive:false});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(pts.length&&tool==='line'){pts=[];prompt();draw()}else cancel()});
+cv.addEventListener('auxclick',e=>e.preventDefault());
+// ---------- keyboard ----------
+addEventListener('keydown',e=>{
+  if(e.target===$('cmd')||e.isComposing)return;if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const k=e.key,c=e.ctrlKey||e.metaKey;
+  if(c&&/^[zZ]$/.test(k)){e.preventDefault();$(e.shiftKey?'redo':'undo').click();return}
+  if(c&&/^[yY]$/.test(k)){e.preventDefault();$('redo').click();return}
+  if(c||e.altKey)return;
+  if(k==='F3'){e.preventDefault();$('osnap').click();return}if(k==='F8'){e.preventDefault();$('ortho').click();return}
+  if(k==='Escape'){setBuf('');cancel();return}
+  if(k===' '||k==='Enter'){e.preventDefault();const v=buf;setBuf('');exec(v);return}
+  if(k==='Backspace'&&buf){e.preventDefault();setBuf(buf.slice(0,-1));return}
+  if(sel!==null&&(k==='Delete'||k==='Backspace')){e.preventDefault();$('s-del').click();return}
+  if(sel!==null&&k==='Tab'){e.preventDefault();$('s-type').click();return}
+  const ch=keyChar(e);if(!ch)return;
+  if(/^[a-zA-Z]$/.test(ch)&&!buf&&!(tool==='circle'&&pts.length&&/[dD]/.test(ch))){const al={l:'line',r:'rect',c:'circle',m:'edit',e:'erase',p:'pan'}[ch.toLowerCase()];
+    if(al){e.preventDefault();setTool(al);return}if(/[hH]/.test(ch)){e.preventDefault();setDash(!dash);return}}
+  if(/^[0-9.@,<\-a-zA-Z]$/.test(ch)){e.preventDefault();setBuf(buf+ch)}
+});
+// ---------- buttons ----------
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+$('ltype').onclick=()=>setDash(!dash);
+$('osnap').onclick=()=>{osnap=!osnap;$('osnap').classList.toggle('on',osnap);$('osnap').setAttribute('aria-pressed',osnap);draw()};
+$('ortho').onclick=()=>{ortho=!ortho;$('ortho').classList.toggle('on',ortho);$('ortho').setAttribute('aria-pressed',ortho)};
+$('undo').onclick=()=>{if(!hist.length)return;fut.push(JSON.stringify(ents()));st.draws[st.cur]=JSON.parse(hist.pop());setSel(null);commit()};
+$('redo').onclick=()=>{if(!fut.length)return;hist.push(JSON.stringify(ents()));st.draws[st.cur]=JSON.parse(fut.pop());setSel(null);commit()};
+$('clear').onclick=()=>{if(!ents().length)return;push();st.draws[st.cur]=[];setSel(null);commit()};
+$('fit').onclick=fit;
+// ---------- render ----------
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+function seg(a,b,dsh,col,w){const A=toS(...a),B=toS(...b);ctx.beginPath();ctx.setLineDash(dsh?[8,5]:[]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.moveTo(...A);ctx.lineTo(...B);ctx.stroke()}
+function circ(c,r,dsh,col,w){const C=toS(...c);ctx.beginPath();ctx.setLineDash(dsh?[8,5]:[]);ctx.strokeStyle=col;ctx.lineWidth=w;ctx.arc(C[0],C[1],r*V.s,0,7);ctx.stroke()}
+function draw(){
+  if(!Q.length)return;const {L,D,H}=q();ctx.setTransform(V.dpr,0,0,V.dpr,0,0);ctx.clearRect(0,0,V.w,V.h);
+  const g1=css('--grid'),g2=css('--grid2'),ink=css('--ink'),mut=css('--mut'),pen=css('--pen');
+  const step=V.s>=8?1:V.s>=1.6?5:10,maj=V.s>=1.6?10:50,[xa,yb]=toW(0,0),[xb,ya]=toW(V.w,V.h);ctx.lineWidth=1;ctx.setLineDash([]);
+  for(let x=Math.ceil(xa/step)*step;x<=xb;x+=step){ctx.strokeStyle=x%maj?g1:g2;const px=Math.round(toS(x,0)[0])+.5;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,V.h);ctx.stroke()}
+  for(let y=Math.ceil(ya/step)*step;y<=yb;y+=step){ctx.strokeStyle=y%maj?g1:g2;const py=Math.round(toS(0,y)[1])+.5;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(V.w,py);ctx.stroke()}
+  ctx.font='13px "Noto Sans TC",sans-serif';
+  for(const [x,y,t] of [[0,0,'前視圖 0,0'],[0,H+G,'俯視圖 0,0'],[L+G,0,'右側視圖 0,0']]){const [px,py]=toS(x,y);ctx.strokeStyle=ink;ctx.fillStyle=mut;ctx.lineWidth=1.5;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(px-6,py);ctx.lineTo(px+16,py);ctx.moveTo(px,py+6);ctx.lineTo(px,py-16);ctx.stroke();ctx.fillText(t,px+4,py+16)}
+  if(st.shown[st.cur]){const ac='rgba(214,47,47,.7)',off={F:[0,0],T:[0,H+G],R:[L+G,0]};
+    for(const k in off){const [ox,oy]=off[k],[v,h]=q().views[k];for(const g of h)seg([g[0]+ox,g[1]+oy],[g[2]+ox,g[3]+oy],true,ac,2);for(const g of v)seg([g[0]+ox,g[1]+oy],[g[2]+ox,g[3]+oy],false,ac,3.5)}}
+  ents().forEach((e,i)=>{const col=i===sel?'#e8820c':pen,w=i===sel?4:2.2;e.t==='c'?circ(e.c,e.r,e.d,col,w):seg(e.a,e.b,e.d,col,w)});
+  if(sel!==null&&ents()[sel]){const h=handles(ents()[sel]);for(const k in h){const [px,py]=toS(...h[k]);ctx.setLineDash([]);ctx.fillStyle='#fff';ctx.strokeStyle='#e8820c';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke()}}
+  // preview
+  let tipTxt='';
+  if(cur&&pts.length&&!drag?.pan){const a=pts[pts.length-1],p=cur.p;
+    if(tool==='line'){seg(a,p,dash,pen,1.6);const L_=Math.hypot(p[0]-a[0],p[1]-a[1]);let ang=Math.atan2(p[1]-a[1],p[0]-a[0])*180/Math.PI;if(ang<0)ang+=360;tipTxt=`長 ${r1(L_)}  ∠${r1(ang)}°`}
+    if(tool==='rect'){const c=[[a[0],a[1]],[p[0],a[1]],[p[0],p[1]],[a[0],p[1]]];for(let i=0;i<4;i++)seg(c[i],c[(i+1)%4],dash,pen,1.6);tipTxt=`${r1(Math.abs(p[0]-a[0]))} × ${r1(Math.abs(p[1]-a[1]))}`}
+    if(tool==='circle'){const r=Math.hypot(p[0]-a[0],p[1]-a[1]);circ(a,r,dash,pen,1.6);seg(a,p,true,mut,1);tipTxt=`R ${r1(r)}  Ø${r1(r*2)}`}
+    const [px,py]=toS(...a);ctx.fillStyle=pen;ctx.beginPath();ctx.arc(px,py,4,0,7);ctx.fill()}
+  if(drag?.draw&&!drag.had&&cur){const a=drag.p0,p=cur.p;if(tool==='line'){seg(a,p,dash,pen,1.6);tipTxt=`長 ${r1(Math.hypot(p[0]-a[0],p[1]-a[1]))}`}}
+  // cursor + snap marker
+  if(raw&&cur&&tool!=='pan'){const [px,py]=toS(...cur.p);ctx.setLineDash([]);
+    ctx.strokeStyle=mut;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(raw[0]-14,raw[1]);ctx.lineTo(raw[0]+14,raw[1]);ctx.moveTo(raw[0],raw[1]-14);ctx.lineTo(raw[0],raw[1]+14);ctx.stroke();
+    ctx.strokeStyle='#16a34a';ctx.lineWidth=2;ctx.beginPath();
+    if(cur.k==='end')ctx.rect(px-6,py-6,12,12);else if(cur.k==='mid'){ctx.moveTo(px,py-7);ctx.lineTo(px+7,py+6);ctx.lineTo(px-7,py+6);ctx.closePath()}else if(cur.k==='cen')ctx.arc(px,py,7,0,7);else{ctx.fillStyle=pen;ctx.arc(px,py,3,0,7);ctx.fill()}
+    ctx.stroke();
+    const lab={end:'端點',mid:'中點',cen:'圓心'}[cur.k];const t=[lab,tipTxt].filter(Boolean).join('　');
+    if(t){ctx.font='bold 13px "Noto Sans TC",sans-serif';const tw=ctx.measureText(t).width+12;let tx=raw[0]+16,ty=raw[1]+18;if(tx+tw>V.w)tx=raw[0]-16-tw;if(ty+24>V.h)ty=raw[1]-40;
+      ctx.fillStyle='rgba(21,25,29,.85)';ctx.fillRect(tx,ty,tw,22);ctx.fillStyle='#fff';ctx.fillText(t,tx+6,ty+16)}}
+}
+// ---------- scoring ----------
+function score(){
+  if(!st.shown[st.cur]){$('score').textContent='';return}
+  const {L,H}=q(),off={F:[0,0],T:[0,H+G],R:[L+G,0]},S=ents(),ans=[];
+  for(const k in off){const [ox,oy]=off[k],[v,h]=q().views[k];for(const g of v)ans.push({a:[g[0]+ox,g[1]+oy],b:[g[2]+ox,g[3]+oy],d:false});for(const g of h)ans.push({a:[g[0]+ox,g[1]+oy],b:[g[2]+ox,g[3]+oy],d:true})}
+  const samp=g=>{const n=Math.max(1,Math.ceil(Math.hypot(g.b[0]-g.a[0],g.b[1]-g.a[1])));return Array.from({length:n+1},(_,i)=>[g.a[0]+(g.b[0]-g.a[0])*i/n,g.a[1]+(g.b[1]-g.a[1])*i/n])};
+  const sampE=e=>{if(e.t!=='c')return samp(e);const n=Math.max(12,Math.ceil(e.r*6));return Array.from({length:n},(_,i)=>[e.c[0]+e.r*Math.cos(i/n*6.2832),e.c[1]+e.r*Math.sin(i/n*6.2832)])};
+  let tot=0,hitN=0,typeErr=0;for(const g of ans)for(const p of samp(g)){tot++;let best=null,bd=1.3;for(const s of S){const d=dEnt(p,s);if(d<bd){bd=d;best=s}}if(best){hitN++;if(!!best.d!==g.d)typeErr++}}
+  let extra=0;for(const s of S){const ps=sampE(s),o=ps.filter(p=>!ans.some(g=>dSeg(p,g.a,g.b)<1.3)).length;if(o>ps.length*.4)extra++}
+  $('score').textContent=`答案線覆蓋 ${Math.round(hitN/tot*100)}%｜多畫 ${extra} 條${typeErr?`｜實虛線用錯約 ${Math.round(typeErr/tot*100)}%`:''}`;
+}
+// ---------- 3D ----------
+async function init3D(){
+  if(three)return three;
+  const THREE=await import('three'),{OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+  const el=$('three'),r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(devicePixelRatio);el.appendChild(r.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#ffffff');
+  scene.add(new THREE.AmbientLight(0xffffff,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.8);dl2.position.set(-3,1,-2);scene.add(dl2);
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,-1000,1000),ctl=new OrbitControls(cam,r.domElement);ctl.enableDamping=true;
+  const grp=new THREE.Group();scene.add(grp);
+  three={THREE,r,scene,cam,ctl,grp,el};
+  const rs=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w)return;r.setSize(w,h);const a=w/h,k=three.k||80;cam.left=-k*a;cam.right=k*a;cam.top=k;cam.bottom=-k;cam.updateProjectionMatrix()};
+  three.rs=rs;new ResizeObserver(rs).observe(el);
+  (function loop(){requestAnimationFrame(loop);if(show3D){ctl.update();r.render(scene,cam)}})();
+  return three;
+}
+async function load3D(){
+  const t=await init3D(),{THREE,grp,cam,ctl}=t,m=q();grp.clear();
+  const c=(x,y,z)=>[x-m.L/2,z-m.H/2,-(y-m.D/2)];
+  const pos=[];for(let i=0;i<m.verts.length;i+=3)pos.push(...c(m.verts[i],m.verts[i+1],m.verts[i+2]));
+  let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(m.idx);geo=geo.toNonIndexed();geo.computeVertexNormals();
+  grp.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0xcfd9e3,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,side:THREE.DoubleSide})));
+  const ep=[];for(let i=0;i<m.edges.length;i+=3)ep.push(...c(m.edges[i],m.edges[i+1],m.edges[i+2]));
+  const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ep,3));
+  grp.add(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0x111111})));
+  t.k=Math.max(m.L,m.D,m.H)*0.85;cam.position.set(200,200,200);cam.up.set(0,1,0);cam.zoom=1;ctl.target.set(0,0,0);cam.lookAt(0,0,0);t.rs();
+}
+function setView(three3){show3D=three3;$('three').style.display=three3?'block':'none';$('qimg').style.visibility=three3?'hidden':'visible';
+  $('lock').textContent=three3?'可旋轉：拖曳轉動、雙指或滾輪縮放':'視角已鎖定';$('flip').textContent=three3?'看題目圖':'看 3D 模型'}
+$('flip').onclick=()=>setView(!show3D);
+$('reveal').onclick=async()=>{st.shown[st.cur]=!st.shown[st.cur];save();await showQ(false)};
+// ---------- question switching ----------
+async function showQ(reset=true){
+  const m=q(),sh=!!st.shown[st.cur];
+  $('qname').textContent=m.name.startsWith('原題')?m.name:`題目 ${st.cur+1}：${m.name}`;$('qimg').src=m.img;$('ask').textContent=m.ask;
+  $('ansbox').style.display=sh?'block':'none';$('ansbox').innerHTML='';const b=document.createElement('b');b.textContent='答案　';$('ansbox').append(b,document.createTextNode(m.ans));
+  $('reveal').textContent=sh?'收起答案':'公布答案';$('flip').hidden=!sh;
+  document.querySelectorAll('#qs button').forEach((x,i)=>{x.classList.toggle('on',i===st.cur);x.setAttribute('aria-selected',i===st.cur)});
+  if(reset){hist=[];fut=[];pts=[];setSel(null);fit()}else draw();
+  if(sh){await load3D();setView(true)}else setView(false);
+  score();prompt();
+}
+fetch('data.json').then(r=>r.json()).then(d=>{Q=d;
+  $('qs').innerHTML=Q.map((m,i)=>`<button role="tab">${m.name.startsWith('原題')?'原題':i+1}</button>`).join('');
+  document.querySelectorAll('#qs button').forEach((b,i)=>b.onclick=()=>{st.cur=i;save();showQ()});
+  if(st.cur>=Q.length)st.cur=0;showQ();
+  let lw=0;new ResizeObserver(()=>{if(Math.abs(wrap.clientWidth-lw)>2){lw=wrap.clientWidth;fit()}}).observe(wrap);
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+}).catch(()=>{$('qname').textContent='題目資料載入失敗，請重新整理'});
+}
+</script>
+</body>
+</html>
