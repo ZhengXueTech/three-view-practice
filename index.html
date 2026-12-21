@@ -25,11 +25,29 @@ h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;font-weight:900}
 .sub{color:var(--mut);margin:4px 0 0}
 #qs{display:flex;gap:6px;flex-wrap:wrap}
 #qs button{min-width:44px;padding:0 10px}
+#prt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+#prt select{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
+#print{display:none}
+@media print{
+  @page{size:A4 portrait;margin:9mm}
+  html,body{background:#fff!important;color:#000!important}
+  body>*:not(#print){display:none!important}
+  #print{display:block;color:#000;font:11pt/1.4 "Noto Sans TC",system-ui,sans-serif}
+  .pg{break-after:page;page-break-after:always}.pg:last-child{break-after:auto;page-break-after:auto}
+  .pg h2{font-size:15pt;margin:0 0 1mm;display:flex;justify-content:space-between;align-items:baseline}
+  .pg h2 small{font-size:10pt;font-weight:400}
+  .pg .pimg{display:block;margin:0 auto 1mm;max-width:100%;object-fit:contain}
+  .pg p{margin:0 0 2mm}
+  .pg svg{display:block;margin:0 auto}
+}
 </style>
 <header>
   <div><h1>三視圖練習板</h1><p class="sub">看左邊立體圖，在右邊方格用第三角法畫出前、俯、右側三視圖</p></div>
   <div id="qs" role="tablist" aria-label="題目"></div>
+  <div id="prt"><label>列印範圍 <select id="prange"><option value="cur">這一題</option><option value="all">全部題目</option></select></label>
+    <button id="p-q" title="印出題目和 1:1 方格作答紙">列印題目</button><button id="p-a" title="印出標準答案三視圖">列印解答</button></div>
 </header>
+<div id="print" aria-hidden="true"></div>
 <style>
 main{max-width:1400px;margin:auto;padding:8px 16px 32px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
@@ -56,6 +74,7 @@ main{max-width:1400px;margin:auto;padding:8px 16px 32px;display:grid;grid-templa
 #cmd:focus{outline:3px solid var(--pen);outline-offset:1px}
 .status{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 14px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
 #score{color:var(--acc);font-weight:700}
+#fb{padding:0 14px 10px;font-size:14px;color:var(--ink);line-height:1.6}#fb:empty{display:none}#fb li{margin-left:1.2em}
 .tip{padding:6px 14px;font-size:14px;color:var(--mut);border-bottom:1px solid var(--line)}
 .tip summary{cursor:pointer;color:var(--pen)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:8px 0}.keys b{font-family:ui-monospace,monospace;color:var(--ink);white-space:nowrap}
@@ -110,6 +129,7 @@ main{max-width:1400px;margin:auto;padding:8px 16px 32px;display:grid;grid-templa
     <div id="selbar" class="tools" hidden><span id="selinfo">已選取</span><span class="sp"></span><button id="s-type">改成虛線</button><button id="s-del">刪除</button><button id="s-done">完成</button></div>
     <div class="cmdbar"><span id="prompt"></span><input id="cmd" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="直接打字，不用點這裡" aria-label="指令列"><button id="go">輸入</button></div>
     <div class="status"><span id="pos">游標：—</span><span id="msg"></span><span id="score"></span></div>
+    <div id="fb"></div>
   </section>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -133,7 +153,7 @@ function ext(){const {L,D,H}=q();return [-14,-12,L+G+D+8,H+G+D+12]}
 function size(){const [a,b,c,d]=ext(),w=wrap.clientWidth,h=Math.round(Math.min(innerHeight*0.72,Math.max(320,w*(d-b)/(c-a))));
   V.w=w;V.h=h;V.dpr=devicePixelRatio||1;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*V.dpr;cv.height=h*V.dpr}
 function fit(){size();const [a,b,c,d]=ext();V.s=Math.min(V.w/(c-a),V.h/(d-b));V.x0=(a+c)/2-V.w/2/V.s;V.y1=(b+d)/2+V.h/2/V.s;draw()}
-function zoomAt(px,py,f){const w=toW(px,py);V.s=Math.max(1,Math.min(80,V.s*f));V.x0=w[0]-px/V.s;V.y1=w[1]+py/V.s;draw()}
+function zoomAt(px,py,f){const w=toW(px,py);V.s=Math.max(1,Math.min(80,V.s*f));V.x0=w[0]-px/V.s;V.y1=w[1]+py/V.s;draw();if(st.shown[st.cur])feedback()}
 const evS=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 function region(p){const {L,H}=q();if(p[1]>H+G/2)return{n:'俯視圖',o:[0,H+G],a:'x',b:'y'};if(p[0]>L+G/2)return{n:'右側視圖',o:[L+G,0],a:'y',b:'z'};return{n:'前視圖',o:[0,0],a:'x',b:'z'}}
 const r1=v=>Math.round(v*10)/10;
@@ -285,16 +305,25 @@ function circ(c,r,dsh,col,w){const C=toS(...c);ctx.beginPath();ctx.setLineDash(d
 function draw(){
   if(!Q.length)return;const {L,D,H}=q();ctx.setTransform(V.dpr,0,0,V.dpr,0,0);ctx.clearRect(0,0,V.w,V.h);
   const g1=css('--grid'),g2=css('--grid2'),ink=css('--ink'),mut=css('--mut'),pen=css('--pen');
-  const step=V.s>=8?1:V.s>=1.6?5:10,maj=V.s>=1.6?10:50,[xa,yb]=toW(0,0),[xb,ya]=toW(V.w,V.h);ctx.lineWidth=1;ctx.setLineDash([]);
+  const step=gridStep(),maj=V.s>=1.6?10:50,[xa,yb]=toW(0,0),[xb,ya]=toW(V.w,V.h);ctx.lineWidth=1;ctx.setLineDash([]);
   for(let x=Math.ceil(xa/step)*step;x<=xb;x+=step){ctx.strokeStyle=x%maj?g1:g2;const px=Math.round(toS(x,0)[0])+.5;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,V.h);ctx.stroke()}
   for(let y=Math.ceil(ya/step)*step;y<=yb;y+=step){ctx.strokeStyle=y%maj?g1:g2;const py=Math.round(toS(0,y)[1])+.5;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(V.w,py);ctx.stroke()}
   ctx.font='13px "Noto Sans TC",sans-serif';
   for(const [x,y,t] of [[0,0,'前視圖 0,0'],[0,H+G,'俯視圖 0,0'],[L+G,0,'右側視圖 0,0']]){const [px,py]=toS(x,y);ctx.strokeStyle=ink;ctx.fillStyle=mut;ctx.lineWidth=1.5;ctx.setLineDash([]);
     ctx.beginPath();ctx.moveTo(px-6,py);ctx.lineTo(px+16,py);ctx.moveTo(px,py+6);ctx.lineTo(px,py-16);ctx.stroke();ctx.fillText(t,px+4,py+16)}
-  if(st.shown[st.cur]){const ac='rgba(214,47,47,.7)',off={F:[0,0],T:[0,H+G],R:[L+G,0]};
+  // 每個視圖的軸上標 mm 刻度，學生不用自己數格子
+  if(V.s*10>=18){const {D}=q();ctx.font='10px ui-monospace,monospace';ctx.fillStyle=mut;
+    for(const [ox,oy,wx,wy] of [[0,0,L,H],[0,H+G,L,D],[L+G,0,D,H]]){
+      for(let x=10;x<=wx;x+=10){const [px,py]=toS(ox+x,oy);ctx.textAlign='center';ctx.fillText(x,px,py+30)}
+      for(let y=10;y<=wy;y+=10){const [px,py]=toS(ox,oy+y);ctx.textAlign='right';ctx.fillText(y,px-4,py+3)}}
+    ctx.textAlign='left'}
+  if(st.shown[st.cur]){const ac='rgba(214,47,47,.7)',off={};const A_=AL||align();for(const k in A_)off[k]=A_[k].o;
     for(const k in off){const [ox,oy]=off[k],[v,h]=q().views[k];for(const g of h)seg([g[0]+ox,g[1]+oy],[g[2]+ox,g[3]+oy],true,ac,2);for(const g of v)seg([g[0]+ox,g[1]+oy],[g[2]+ox,g[3]+oy],false,ac,3.5)}}
   ents().forEach((e,i)=>{const col=i===sel?'#e8820c':pen,w=i===sel?4:2.2;e.t==='c'?circ(e.c,e.r,e.d,col,w):seg(e.a,e.b,e.d,col,w)});
   if(sel!==null&&ents()[sel]){const h=handles(ents()[sel]);for(const k in h){const [px,py]=toS(...h[k]);ctx.setLineDash([]);ctx.fillStyle='#fff';ctx.strokeStyle='#e8820c';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke()}}
+  // 格子比例說明
+  {const t=`1 小格 = ${step} mm｜1 粗格 = ${maj} mm`;ctx.font='bold 12px "Noto Sans TC",sans-serif';const tw=ctx.measureText(t).width+12;ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(6,6,tw,20);ctx.strokeStyle=g2;ctx.lineWidth=1;ctx.strokeRect(6.5,6.5,tw,20);ctx.fillStyle='#15191d';ctx.fillText(t,12,21)}
   // preview
   let tipTxt='';
   if(cur&&pts.length&&!drag?.pan){const a=pts[pts.length-1],p=cur.p;
@@ -313,17 +342,90 @@ function draw(){
     if(t){ctx.font='bold 13px "Noto Sans TC",sans-serif';const tw=ctx.measureText(t).width+12;let tx=raw[0]+16,ty=raw[1]+18;if(tx+tw>V.w)tx=raw[0]-16-tw;if(ty+24>V.h)ty=raw[1]-40;
       ctx.fillStyle='rgba(21,25,29,.85)';ctx.fillRect(tx,ty,tw,22);ctx.fillStyle='#fff';ctx.fillText(t,tx+6,ty+16)}}
 }
+// ---------- answer alignment ----------
+// 答案不再固定在三個原點：依學生實際畫的位置，逐一找出每個視圖最吻合的平移量。
+let AL=null;
+function ansSegs(k,ox,oy){const [v,h]=q().views[k],o=[];for(const g of v)o.push({a:[g[0]+ox,g[1]+oy],b:[g[2]+ox,g[3]+oy],d:false});for(const g of h)o.push({a:[g[0]+ox,g[1]+oy],b:[g[2]+ox,g[3]+oy],d:true});return o}
+function defOff(){const {L,H}=q();return{F:[0,0],T:[0,H+G],R:[L+G,0]}}
+function viewBox(k){const {L,D,H}=q();return{F:[L,H],T:[L,D],R:[D,H]}[k]}
+function sampSeg(g,st_){const n=Math.max(1,Math.ceil(Math.hypot(g.b[0]-g.a[0],g.b[1]-g.a[1])/st_));return Array.from({length:n+1},(_,i)=>[g.a[0]+(g.b[0]-g.a[0])*i/n,g.a[1]+(g.b[1]-g.a[1])*i/n])}
+function covAt(k,ox,oy,S,st_,tol=0.6){let t=0,h=0;for(const g of ansSegs(k,ox,oy))for(const p of sampSeg(g,st_)){t++;for(const e of S)if(dEnt(p,e)<tol){h++;break}}return t?h/t:0}
+function align(){
+  const S=ents(),D0=defOff(),res={};if(!S.length){for(const k in D0)res[k]={o:D0[k],cov:0,moved:false};return res}
+  const sv=[];for(const e of S){if(e.t==='c')sv.push(e.c);else{sv.push(e.a,e.b)}}
+  const placed=[];
+  for(const k of ['F','T','R']){
+    const [v,h]=q().views[k],av=[];const seen=new Set();for(const g of [...v,...h])for(const p of [[g[0],g[1]],[g[2],g[3]]]){const key=p.join();if(!seen.has(key)){seen.add(key);av.push(p)}}
+    const votes=new Map();for(const a of av)for(const b of sv){const dx=Math.round(b[0]-a[0]),dy=Math.round(b[1]-a[1]),key=dx+','+dy;votes.set(key,(votes.get(key)||0)+1)}
+    const cand=[...votes.entries()].sort((x,y)=>y[1]-x[1]).slice(0,15).map(x=>[...x[0].split(',').map(Number),x[1]]);
+    cand.push([...D0[k],votes.get(D0[k].join())||0]);const [w,hh]=viewBox(k);let best=null;
+    for(const c of cand){
+      const box=[c[0],c[1],c[0]+w,c[1]+hh];
+      if(placed.some(b=>{const ix=Math.max(0,Math.min(box[2],b[2])-Math.max(box[0],b[0])),iy=Math.max(0,Math.min(box[3],b[3])-Math.max(box[1],b[1]));return ix*iy>0.3*Math.min(w*hh,(b[2]-b[0])*(b[3]-b[1]))}))continue;
+      const cv_=covAt(k,c[0],c[1],S,2),near=Math.hypot(c[0]-D0[k][0],c[1]-D0[k][1]);
+      if(!best||cv_>best.cov+1e-9||(Math.abs(cv_-best.cov)<1e-9&&(c[2]>best.v||(c[2]===best.v&&near<best.near))))best={o:[c[0],c[1]],cov:cv_,near,v:c[2]}}
+    if(!best||best.cov<0.25)best={o:D0[k],cov:best?best.cov:0,near:0};
+    res[k]={o:best.o,cov:best.cov,moved:best.o[0]!==D0[k][0]||best.o[1]!==D0[k][1]};
+    const [w2,h2]=viewBox(k);placed.push([best.o[0],best.o[1],best.o[0]+w2,best.o[1]+h2])}
+  return res}
+function feedback(){
+  const fb=$('fb');if(!st.shown[st.cur]||!AL){fb.innerHTML='';return}
+  const N={F:'前視圖',T:'俯視圖',R:'右側視圖'},li=[];
+  const S=ents();let r=1;if(S.length){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const e of S){const ps=e.t==='c'?[[e.c[0]-e.r,e.c[1]-e.r],[e.c[0]+e.r,e.c[1]+e.r]]:[e.a,e.b];for(const p of ps){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])}}
+    const {L,D,H}=q();r=Math.max((x1-x0)/(L+G+D),(y1-y0)/(H+G+D))}
+  const low=Object.values(AL).every(a=>a.cov<0.25),avg=(AL.F.cov+AL.T.cov+AL.R.cov)/3;
+  if(S.length&&(r>1.4||(low&&r<0.6))&&avg<0.7){fb.innerHTML=`<ul style="margin:0;padding:0"><li>你畫的圖整體大約是答案的 ${r1(r)} 倍大，可能是格子數錯了。請看畫布左上角：目前 <b>1 小格 = ${gridStep()} mm</b>；畫的時候看下方游標座標，或直接打長度數字最準。</li></ul>`;return}
+  const moved=Object.keys(AL).filter(k=>AL[k].moved&&AL[k].cov>=0.25);
+  if(moved.length)li.push(`紅色答案已經移到你畫的位置上比對（${moved.map(k=>N[k]).join('、')}不是從原點開始畫，這沒關係）。`);
+  const F=AL.F,T=AL.T,R=AL.R;
+  if(F.cov>=0.25&&T.cov>=0.25&&F.o[0]!==T.o[0])li.push(`俯視圖要在前視圖的<b>正上方</b>，左右對齊；你的俯視圖左右偏了 ${Math.abs(T.o[0]-F.o[0])} mm。`);
+  if(F.cov>=0.25&&R.cov>=0.25&&F.o[1]!==R.o[1])li.push(`右側視圖要在前視圖的<b>正右方</b>，上下對齊；你的右側視圖上下偏了 ${Math.abs(R.o[1]-F.o[1])} mm。`);
+  if(F.cov>=0.25&&T.cov>=0.25&&T.o[1]<F.o[1])li.push('俯視圖畫到前視圖下面了。第三角法的俯視圖放在前視圖<b>上方</b>。');
+  if(F.cov>=0.25&&R.cov>=0.25&&R.o[0]<F.o[0])li.push('右側視圖畫到前視圖左邊了。第三角法的右側視圖放在前視圖<b>右方</b>。');
+  if(S.length&&low)li.push('找不到和答案吻合的視圖。請確認尺寸，或看左上角「1 小格 = 幾 mm」再數格子。');
+  fb.innerHTML=li.length?'<ul style="margin:0;padding:0">'+li.map(t=>`<li>${t}</li>`).join('')+'</ul>':''}
+const gridStep=()=>V.s>=8?1:V.s>=1.6?5:10;
 // ---------- scoring ----------
 function score(){
-  if(!st.shown[st.cur]){$('score').textContent='';return}
-  const {L,H}=q(),off={F:[0,0],T:[0,H+G],R:[L+G,0]},S=ents(),ans=[];
+  if(!st.shown[st.cur]){AL=null;$('score').textContent='';feedback();return}
+  AL=align();const off={},S=ents(),ans=[];for(const k in AL)off[k]=AL[k].o;
   for(const k in off){const [ox,oy]=off[k],[v,h]=q().views[k];for(const g of v)ans.push({a:[g[0]+ox,g[1]+oy],b:[g[2]+ox,g[3]+oy],d:false});for(const g of h)ans.push({a:[g[0]+ox,g[1]+oy],b:[g[2]+ox,g[3]+oy],d:true})}
   const samp=g=>{const n=Math.max(1,Math.ceil(Math.hypot(g.b[0]-g.a[0],g.b[1]-g.a[1])));return Array.from({length:n+1},(_,i)=>[g.a[0]+(g.b[0]-g.a[0])*i/n,g.a[1]+(g.b[1]-g.a[1])*i/n])};
   const sampE=e=>{if(e.t!=='c')return samp(e);const n=Math.max(12,Math.ceil(e.r*6));return Array.from({length:n},(_,i)=>[e.c[0]+e.r*Math.cos(i/n*6.2832),e.c[1]+e.r*Math.sin(i/n*6.2832)])};
-  let tot=0,hitN=0,typeErr=0;for(const g of ans)for(const p of samp(g)){tot++;let best=null,bd=1.3;for(const s of S){const d=dEnt(p,s);if(d<bd){bd=d;best=s}}if(best){hitN++;if(!!best.d!==g.d)typeErr++}}
+  const vis=ans.filter(g=>!g.d);
+  let tot=0,hitN=0,typeErr=0;for(const g of ans)for(const p of samp(g)){if(g.d&&vis.some(v=>dSeg(p,v.a,v.b)<0.3))continue;tot++;let any=false,same=false;for(const s of S)if(dEnt(p,s)<1.3){any=true;if(!!s.d===g.d){same=true;break}}if(any){hitN++;if(!same)typeErr++}}
   let extra=0;for(const s of S){const ps=sampE(s),o=ps.filter(p=>!ans.some(g=>dSeg(p,g.a,g.b)<1.3)).length;if(o>ps.length*.4)extra++}
   $('score').textContent=`答案線覆蓋 ${Math.round(hitN/tot*100)}%｜多畫 ${extra} 條${typeErr?`｜實虛線用錯約 ${Math.round(typeErr/tot*100)}%`:''}`;
+  feedback();
 }
+// ---------- print ----------
+function gridSvg(m,withAns){
+  const {L,D,H}=m,x0=-8,y0=-10,x1=L+G+D+6,y1=H+G+D+6,W=x1-x0,Hh=y1-y0,Y=y=>y1-y+y0; // 1 單位 = 1 mm，y 往上
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${Hh}mm" viewBox="${x0} ${y0} ${W} ${Hh}">`;
+  for(let x=Math.ceil(x0);x<=x1;x++)o+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="${x%10?'#d4dbe2':'#8d99a6'}" stroke-width="${x%10?0.12:0.25}"/>`;
+  for(let y=Math.ceil(y0);y<=y1;y++)o+=`<line x1="${x0}" y1="${Y(y)}" x2="${x1}" y2="${Y(y)}" stroke="${y%10?'#d4dbe2':'#8d99a6'}" stroke-width="${y%10?0.12:0.25}"/>`;
+  const off={F:[0,0,'前視圖',L,H],T:[0,H+G,'俯視圖',L,D],R:[L+G,0,'右側視圖',D,H]};
+  for(const k in off){const [ox,oy,n,wx,wy]=off[k];
+    o+=`<path d="M${ox-2} ${Y(oy)}H${ox+5}M${ox} ${Y(oy)+2}V${Y(oy)-5}" stroke="#000" stroke-width="0.35" fill="none"/><text x="${ox+1}" y="${Y(oy)+4}" font-size="3" fill="#444">${n} 0,0</text>`;
+    if(withAns){const [v,h]=m.views[k];
+      for(const g of h)o+=`<line x1="${g[0]+ox}" y1="${Y(g[1]+oy)}" x2="${g[2]+ox}" y2="${Y(g[3]+oy)}" stroke="#c41e1e" stroke-width="0.35" stroke-dasharray="1.6 1"/>`;
+      for(const g of v)o+=`<line x1="${g[0]+ox}" y1="${Y(g[1]+oy)}" x2="${g[2]+ox}" y2="${Y(g[3]+oy)}" stroke="#000" stroke-width="0.55" stroke-linecap="round"/>`;
+      for(let x=10;x<=wx;x+=10)o+=`<text x="${ox+x}" y="${Y(oy)+7.5}" font-size="2.4" fill="#555" text-anchor="middle">${x}</text>`;
+      for(let y=10;y<=wy;y+=10)o+=`<text x="${ox-1}" y="${Y(oy+y)+0.8}" font-size="2.4" fill="#555" text-anchor="end">${y}</text>`}}
+  return o+'</svg>'}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function buildPrint(kind){
+  const idx=$('prange').value==='all'?Q.map((_,i)=>i):[st.cur];
+  $('print').innerHTML=idx.map(i=>{const m=Q[i],nm=m.name.startsWith('原題')?m.name:`題目 ${i+1}：${m.name}`,gh=m.H+G+m.D+16,imgH=Math.max(60,Math.min(110,262-gh-(kind==='q'?26:34)));
+    return `<section class="pg"><h2><span>${esc(nm)}${kind==='a'?'　解答':''}</span><small>${kind==='q'?'班級＿＿＿＿　座號＿＿＿　姓名＿＿＿＿＿＿＿':'三視圖練習板'}</small></h2>
+      <img class="pimg" src="${m.img}" style="height:${imgH}mm" alt="">
+      <p>${kind==='q'?esc(m.ask)+'。<br>請用第三角法，從各視圖的「0,0」開始畫。方格 1 小格 = 1 mm（實際尺寸 1:1，可以用尺量）。':'<b>答案　</b>'+esc(m.ans)+'<br>黑色實線為可見輪廓，紅色虛線為隱藏線。方格 1 小格 = 1 mm。'}</p>
+      ${gridSvg(m,kind==='a')}</section>`}).join('');
+}
+function doPrint(kind){buildPrint(kind);const imgs=[...$('print').querySelectorAll('img')];
+  Promise.all(imgs.map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r}))).then(()=>{try{window.print()}catch(e){msg('這個環境不能列印，請改用 GitHub Pages 的網址開啟後再印')}})}
+$('p-q').onclick=()=>doPrint('q');$('p-a').onclick=()=>doPrint('a');
+window.__buildPrint=buildPrint;
 // ---------- 3D ----------
 async function init3D(){
   if(three)return three;
