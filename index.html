@@ -4,30 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>三視圖練習板</title>
-<meta name="claude:search" content="三視圖練習板：左邊是鎖定視角、標好尺寸的等角立體圖，右邊是方格畫布，學生用類似 AutoCAD 的直線、矩形、圓工具與指令列座標輸入（@dx,dy、@長度<角度），配合物件鎖點與正交，畫出第三角法的前視圖、俯視圖、右側視圖。按公布答案後，正確三視圖以紅線疊在畫布上並計算覆蓋率，立體圖變成可以旋轉的 3D 模型。類似製圖課的三視圖練習卷與互動 CAD 檢視器。">
+<meta name="claude:search" content="三視圖練習板：左邊是鎖定視角、標好尺寸的等角立體圖，右邊是方格畫布，學生用類似 AutoCAD 的直線、矩形、圓工具與指令列座標輸入（@dx,dy、@長度<角度），配合物件鎖點與正交，畫出第三角法的前視圖、俯視圖、右側視圖。按公布答案後，正確三視圖以藍、綠、橘三色疊在畫布上並計算覆蓋率，立體圖變成可以旋轉的 3D 模型。類似製圖課的三視圖練習卷與互動 CAD 檢視器。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#14171a);--card:light-dark(#fff,#1d2125);--ink:light-dark(#15191d,#e8eaec);--mut:light-dark(#5d6670,#9aa3ad);--line:light-dark(#d9dde0,#2f353b);--acc:#d62f2f;--pen:light-dark(#1d4ed8,#7aa2ff);--grid:light-dark(#e8ecef,#232830);--grid2:light-dark(#cfd6dc,#343b44)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#14171c;--card:#1d2229;--bar:#252b33;--ink:#e3e8ee;--mut:#8d98a5;--line:#323a45;--acc:#ff5a5a;--pen:#f4f7fa;--hid:#ffd166;--sel:#d96bff;--blue:#3b82f6;
+  --grid:#232a33;--grid2:#313a46;--cv:#1a1e24;--vF:#4da3ff;--vT:#4fd18b;--vR:#ffa24d}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
-button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bar);color:var(--ink);cursor:pointer}
+button:hover{border-color:#4a5563;background:#2d343e}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#ltype.on{background:#3a3220;color:var(--hid);border-color:var(--hid)}
+button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{max-width:1400px;margin:auto;padding:18px 16px 8px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between}
-h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;font-weight:900}
+header{max-width:1400px;margin:auto;padding:14px 16px 8px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0;font-weight:900;letter-spacing:.02em}h1::before{content:'';display:inline-block;width:.55em;height:.55em;margin-right:.35em;border:3px solid var(--vF);border-right-color:var(--vR);border-top-color:var(--vT);vertical-align:.05em}
 .sub{color:var(--mut);margin:4px 0 0}
 #qs{display:flex;gap:6px;flex-wrap:wrap}
 #qs button{min-width:44px;padding:0 10px}
 .qsl{align-self:center;font-size:13px;color:var(--mut);margin-left:6px}
 #prt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
-#prt select{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
+#prt select{font:inherit;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
 #print{display:none}
 @media print{
   @page{size:A4 portrait;margin:9mm}
@@ -52,41 +54,45 @@ h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0;font-weight:900}
 <style>
 main{max-width:1400px;margin:auto;padding:8px 16px 32px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;background:var(--bar)}
 .ph b{font-size:17px}
 #view{position:relative;aspect-ratio:1/0.95;background:#fff}
+#three{background:radial-gradient(ellipse at 50% 35%,#3a4350 0%,#262c35 55%,#1a1e24 100%)}
+#vbar{position:absolute;top:8px;right:8px;left:8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;pointer-events:none}#vbar button{pointer-events:auto;min-height:36px;padding:0 10px;font-size:14px;background:#1d2229e6}#vbar button.on{background:var(--blue)}
+#vbar i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:0}
+#vleg{position:absolute;right:10px;bottom:10px;background:#15191dcc;color:#e3e8ee;font-size:12px;padding:4px 10px;border-radius:6px}#vleg i{display:inline-block;width:9px;height:9px;margin:0 4px 0 8px;border-radius:2px}
 #view img{width:100%;height:100%;object-fit:contain;display:block}
 #three{position:absolute;inset:0;display:none;touch-action:none}
 #lock{position:absolute;left:10px;bottom:10px;background:#15191dcc;color:#fff;font-size:13px;padding:4px 10px;border-radius:99px}
 #ask{padding:12px 14px;margin:0}
-#ansbox{display:none;margin:0 14px 14px;padding:12px 14px;border-radius:10px;background:light-dark(#fdecec,#3a1d1d);border-left:4px solid var(--acc)}
+#ansbox{display:none;margin:0 14px 14px;padding:12px 14px;border-radius:6px;background:#2a1f24;border-left:4px solid var(--acc)}
 #ansbox b{color:var(--acc)}
-.tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);align-items:center;background:var(--bar)}
 .tools .sp{flex:1}.tools .gap{width:8px}
 .tools button{padding:0 11px}
-#wrap{position:relative;background:var(--card);overflow:hidden}
+#wrap{position:relative;background:var(--cv);overflow:hidden}
 #cv{display:block;touch-action:none;cursor:none}
 #wrap.pan #cv{cursor:grab}
-.cmdbar{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);background:light-dark(#f2f4f6,#171a1e);flex-wrap:wrap}
-#prompt{font-size:14px;color:var(--ink);flex:1 1 260px}
-#prompt b{font-family:ui-monospace,monospace;color:var(--pen)}
-#cmd{font:16px ui-monospace,monospace;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:min(220px,100%)}
-#cmd:focus{outline:3px solid var(--pen);outline-offset:1px}
-.status{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 14px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
+.cmdbar{display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);background:#111418;flex-wrap:wrap}
+#prompt{font:14px ui-monospace,Consolas,monospace;color:#c9d2dc;flex:1 1 260px}
+#prompt b{font-family:ui-monospace,monospace;color:var(--vF)}
+#cmd{font:16px ui-monospace,monospace;min-height:44px;padding:0 10px;border-radius:4px;border:1px solid var(--line);background:#0c0e11;color:var(--ink);width:min(220px,100%)}
+#cmd:focus{outline:2px solid var(--blue);outline-offset:1px}
+.status{display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 14px;font:13px ui-monospace,Consolas,monospace;color:var(--mut);border-top:1px solid var(--line);background:var(--bar)}
 #score{color:var(--acc);font-weight:700}
 #fb{padding:0 14px 10px;font-size:14px;color:var(--ink);line-height:1.6}#fb:empty{display:none}#fb li{margin-left:1.2em}
 .tip{padding:6px 14px;font-size:14px;color:var(--mut);border-bottom:1px solid var(--line)}
-.tip summary{cursor:pointer;color:var(--pen)}
+.tip summary{cursor:pointer;color:var(--vF)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:8px 0}.keys b{font-family:ui-monospace,monospace;color:var(--ink);white-space:nowrap}
-#selbar{background:light-dark(#fff4e0,#3a2e17)}
+#selbar{background:#2b2233}
 #reveal{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
 #msg{color:var(--acc)}
 </style>
 <main>
   <section class="panel">
     <div class="ph"><b id="qname">載入中…</b><button id="flip" hidden>看題目圖</button></div>
-    <div id="view"><img id="qimg" alt="題目等角立體圖"><div id="three"></div><span id="lock">視角已鎖定</span></div>
+    <div id="view"><img id="qimg" alt="題目等角立體圖"><div id="three"></div><div id="vbar" hidden><button data-v="F"><i style="background:var(--vF)"></i>前視</button><button data-v="T"><i style="background:var(--vT)"></i>俯視</button><button data-v="R"><i style="background:var(--vR)"></i>右側</button><button data-v="I" class="on">等角</button><button id="xray" title="模型變半透明，被擋住的邊用黃色虛線顯示">透視</button></div><span id="lock">視角已鎖定</span><span id="vleg" hidden>面的顏色<i style="background:var(--vF)"></i>前<i style="background:var(--vT)"></i>上<i style="background:var(--vR)"></i>右</span></div>
     <p id="ask"></p>
     <div id="ansbox"></div>
   </section>
@@ -133,7 +139,7 @@ main{max-width:1400px;margin:auto;padding:8px 16px 32px;display:grid;grid-templa
     <div id="fb"></div>
   </section>
 </main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/controls/OrbitControls.js":"./OrbitControls.js"}}</script>
 <script type="module">
 {
 const $=i=>document.getElementById(i);
@@ -312,7 +318,7 @@ function draw(){
   for(let x=Math.ceil(xa/step)*step;x<=xb;x+=step){ctx.strokeStyle=x%maj?g1:g2;const px=Math.round(toS(x,0)[0])+.5;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,V.h);ctx.stroke()}
   for(let y=Math.ceil(ya/step)*step;y<=yb;y+=step){ctx.strokeStyle=y%maj?g1:g2;const py=Math.round(toS(0,y)[1])+.5;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(V.w,py);ctx.stroke()}
   ctx.font='13px "Noto Sans TC",sans-serif';
-  for(const [x,y,t] of [[0,0,'前視圖 0,0'],[0,H+G,'俯視圖 0,0'],[L+G,0,'右側視圖 0,0']]){const [px,py]=toS(x,y);ctx.strokeStyle=ink;ctx.fillStyle=mut;ctx.lineWidth=1.5;ctx.setLineDash([]);
+  for(const [x,y,t] of [[0,0,'前視圖 0,0'],[0,H+G,'俯視圖 0,0'],[L+G,0,'右側視圖 0,0']]){const [px,py]=toS(x,y);const vc=css(t[0]==='前'?'--vF':t[0]==='俯'?'--vT':'--vR');ctx.strokeStyle=vc;ctx.fillStyle=vc;ctx.lineWidth=1.5;ctx.setLineDash([]);
     ctx.beginPath();ctx.moveTo(px-6,py);ctx.lineTo(px+16,py);ctx.moveTo(px,py+6);ctx.lineTo(px,py-16);ctx.stroke();ctx.fillText(t,px+4,py+16)}
   // 每個視圖的軸上標 mm 刻度，學生不用自己數格子
   if(V.s*10>=18){const {D}=q();ctx.font='10px ui-monospace,monospace';ctx.fillStyle=mut;
@@ -320,13 +326,15 @@ function draw(){
       for(let x=10;x<=wx;x+=10){const [px,py]=toS(ox+x,oy);ctx.textAlign='center';ctx.fillText(x,px,py+30)}
       for(let y=10;y<=wy;y+=10){const [px,py]=toS(ox,oy+y);ctx.textAlign='right';ctx.fillText(y,px-4,py+3)}}
     ctx.textAlign='left'}
-  if(st.shown[st.cur]){const ac='rgba(214,47,47,.7)',off={};const A_=AL||align();for(const k in A_)off[k]=A_[k].o;
-    for(const k in off){const [ox,oy]=off[k],[v,h]=q().views[k];for(const g of h)seg([g[0]+ox,g[1]+oy],[g[2]+ox,g[3]+oy],true,ac,2);for(const g of v)seg([g[0]+ox,g[1]+oy],[g[2]+ox,g[3]+oy],false,ac,3.5)}}
-  ents().forEach((e,i)=>{const col=i===sel?'#e8820c':pen,w=i===sel?4:2.2;e.t==='c'?circ(e.c,e.r,e.d,col,w):seg(e.a,e.b,e.d,col,w)});
-  if(sel!==null&&ents()[sel]){const h=handles(ents()[sel]);for(const k in h){const [px,py]=toS(...h[k]);ctx.setLineDash([]);ctx.fillStyle='#fff';ctx.strokeStyle='#e8820c';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(px,py,7,0,7);ctx.fill();ctx.stroke()}}
+  if(st.shown[st.cur]){const off={};const A_=AL||align();for(const k in A_)off[k]=A_[k].o;ctx.globalAlpha=.8;
+    for(const k in off){const ac=css('--v'+k),[ox,oy]=off[k],[v,h]=q().views[k];for(const g of h)seg([g[0]+ox,g[1]+oy],[g[2]+ox,g[3]+oy],true,ac,2.2);for(const g of v)seg([g[0]+ox,g[1]+oy],[g[2]+ox,g[3]+oy],false,ac,4.5)}ctx.globalAlpha=1}
+  const hidc=css('--hid'),selc=css('--sel');ents().forEach((e,i)=>{const col=i===sel?selc:e.d?hidc:pen,w=i===sel?3.5:1.8;e.t==='c'?circ(e.c,e.r,e.d,col,w):seg(e.a,e.b,e.d,col,w)});
+  if(sel!==null&&ents()[sel]){const h=handles(ents()[sel]);for(const k in h){const [px,py]=toS(...h[k]);ctx.setLineDash([]);ctx.fillStyle=css('--blue');ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.rect(px-6,py-6,12,12);ctx.fill();ctx.stroke()}}
   // 格子比例說明
   {const t=`1 小格 = ${step} mm｜1 粗格 = ${maj} mm`;ctx.font='bold 12px "Noto Sans TC",sans-serif';const tw=ctx.measureText(t).width+12;ctx.setLineDash([]);
-    ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(6,6,tw,20);ctx.strokeStyle=g2;ctx.lineWidth=1;ctx.strokeRect(6.5,6.5,tw,20);ctx.fillStyle='#15191d';ctx.fillText(t,12,21)}
+    ctx.fillStyle='rgba(17,20,24,.9)';ctx.fillRect(6,6,tw,20);ctx.strokeStyle=g2;ctx.lineWidth=1;ctx.strokeRect(6.5,6.5,tw,20);ctx.fillStyle='#c9d2dc';ctx.fillText(t,12,21);
+    if(st.shown[st.cur]){let x=12;const y=44;ctx.fillStyle='rgba(17,20,24,.9)';ctx.fillRect(6,30,236,20);ctx.font='bold 12px "Noto Sans TC",sans-serif';ctx.fillStyle='#c9d2dc';ctx.fillText('答案：',x,y);x+=38;
+      for(const [k,n] of [['F','前視'],['T','俯視'],['R','右側']]){ctx.fillStyle=css('--v'+k);ctx.fillRect(x,y-9,10,10);ctx.fillText(n,x+14,y);x+=60}}}
   // preview
   let tipTxt='';
   if(cur&&pts.length&&!drag?.pan){const a=pts[pts.length-1],p=cur.p;
@@ -337,7 +345,7 @@ function draw(){
   if(drag?.draw&&!drag.had&&cur){const a=drag.p0,p=cur.p;if(tool==='line'){seg(a,p,dash,pen,1.6);tipTxt=`長 ${r1(Math.hypot(p[0]-a[0],p[1]-a[1]))}`}}
   // cursor + snap marker
   if(raw&&cur&&tool!=='pan'){const [px,py]=toS(...cur.p);ctx.setLineDash([]);
-    ctx.strokeStyle=mut;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(raw[0]-14,raw[1]);ctx.lineTo(raw[0]+14,raw[1]);ctx.moveTo(raw[0],raw[1]-14);ctx.lineTo(raw[0],raw[1]+14);ctx.stroke();
+    ctx.strokeStyle='rgba(230,236,242,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(raw[0]-60,raw[1]);ctx.lineTo(raw[0]+60,raw[1]);ctx.moveTo(raw[0],raw[1]-60);ctx.lineTo(raw[0],raw[1]+60);ctx.stroke();ctx.strokeRect(raw[0]-4.5,raw[1]-4.5,9,9);
     ctx.strokeStyle='#16a34a';ctx.lineWidth=2;ctx.beginPath();
     if(cur.k==='end')ctx.rect(px-6,py-6,12,12);else if(cur.k==='mid'){ctx.moveTo(px,py-7);ctx.lineTo(px+7,py+6);ctx.lineTo(px-7,py+6);ctx.closePath()}else if(cur.k==='cen')ctx.arc(px,py,7,0,7);else{ctx.fillStyle=pen;ctx.arc(px,py,3,0,7);ctx.fill()}
     ctx.stroke();
@@ -390,7 +398,7 @@ function feedback(){
   const low=Object.values(AL).every(a=>a.cov<0.5),avg=(AL.F.cov+AL.T.cov+AL.R.cov)/3;
   if(S.length&&(r>1.4||(low&&r<0.6))&&avg<0.7){fb.innerHTML=`<ul style="margin:0;padding:0"><li>你畫的圖整體大約是答案的 ${r1(r)} 倍大，可能是格子數錯了。請看畫布左上角：目前 <b>1 小格 = ${gridStep()} mm</b>；畫的時候看下方游標座標，或直接打長度數字最準。</li></ul>`;return}
   const moved=Object.keys(AL).filter(k=>AL[k].moved&&AL[k].cov>=0.5);
-  if(moved.length)li.push(`紅色答案已經移到你畫的位置上比對（${moved.map(k=>N[k]).join('、')}不是從原點開始畫，這沒關係）。`);
+  if(moved.length)li.push(`答案線已經移到你畫的位置上比對（${moved.map(k=>N[k]).join('、')}不是從原點開始畫，這沒關係）。`);
   const F=AL.F,T=AL.T,R=AL.R;
   if(F.cov>=0.5&&T.cov>=0.5&&F.o[0]!==T.o[0])li.push(`俯視圖要在前視圖的<b>正上方</b>，左右對齊；你的俯視圖左右偏了 ${Math.abs(T.o[0]-F.o[0])} mm。`);
   if(F.cov>=0.5&&R.cov>=0.5&&F.o[1]!==R.o[1])li.push(`右側視圖要在前視圖的<b>正右方</b>，上下對齊；你的右側視圖上下偏了 ${Math.abs(R.o[1]-F.o[1])} mm。`);
@@ -444,15 +452,17 @@ window.__buildPrint=buildPrint;
 async function init3D(){
   if(three)return three;
   const THREE=await import('three'),{OrbitControls}=await import('three/addons/controls/OrbitControls.js');
-  const el=$('three'),r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(devicePixelRatio);el.appendChild(r.domElement);
-  const scene=new THREE.Scene();scene.background=new THREE.Color('#ffffff');
+  const el=$('three'),r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(devicePixelRatio);r.setClearColor(0x000000,0);el.appendChild(r.domElement);
+  const scene=new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffffff,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(2,3,4);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.8);dl2.position.set(-3,1,-2);scene.add(dl2);
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,-1000,1000),ctl=new OrbitControls(cam,r.domElement);ctl.enableDamping=true;
   const grp=new THREE.Group();scene.add(grp);
   three={THREE,r,scene,cam,ctl,grp,el};
   const rs=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w)return;r.setSize(w,h);const a=w/h,k=three.k||80;cam.left=-k*a;cam.right=k*a;cam.top=k;cam.bottom=-k;cam.updateProjectionMatrix()};
   three.rs=rs;new ResizeObserver(rs).observe(el);
-  (function loop(){requestAnimationFrame(loop);if(show3D){ctl.update();r.render(scene,cam)}})();
+  (function loop(now){requestAnimationFrame(loop);if(!show3D)return;const an=three.anim;
+    if(an){const t=Math.min(1,(now-an.t0)/450),e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;const d=an.a.clone().lerp(an.b,e).normalize();cam.position.copy(d.multiplyScalar(200));cam.zoom=an.z0+(1-an.z0)*e;cam.updateProjectionMatrix();cam.lookAt(0,0,0);if(t>=1){three.anim=null;ctl.enabled=true}}
+    ctl.update();r.render(scene,cam)})();
   return three;
 }
 async function load3D(){
@@ -460,14 +470,30 @@ async function load3D(){
   const c=(x,y,z)=>[x-m.L/2,z-m.H/2,-(y-m.D/2)];
   const pos=[];for(let i=0;i<m.verts.length;i+=3)pos.push(...c(m.verts[i],m.verts[i+1],m.verts[i+2]));
   let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(m.idx);geo=geo.toNonIndexed();geo.computeVertexNormals();
-  grp.add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0xcfd9e3,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,side:THREE.DoubleSide})));
+  // 面的顏色依朝向：前（藍）、上（綠）、右（橘），斜面依角度混色，其餘面灰色；和畫布上答案三視圖同色
+  const CF=new THREE.Color(css('--vF')),CT=new THREE.Color(css('--vT')),CR=new THREE.Color(css('--vR')),CG=new THREE.Color('#9aa3ad');
+  const nr=geo.getAttribute('normal'),col=[];for(let i=0;i<nr.count;i++){const wR=Math.max(0,nr.getX(i))**2,wT=Math.max(0,nr.getY(i))**2,wF=Math.max(0,nr.getZ(i))**2,sum=wF+wT+wR;
+    if(sum<.05){col.push(CG.r,CG.g,CG.b);continue}const f=[wF/sum,wT/sum,wR/sum];col.push(CF.r*f[0]+CT.r*f[1]+CR.r*f[2],CF.g*f[0]+CT.g*f[1]+CR.g*f[2],CF.b*f[0]+CT.b*f[1]+CR.b*f[2])}
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const mat=new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,side:THREE.DoubleSide,transparent:!!t.xray,opacity:t.xray?.3:1,depthWrite:true});
+  const mesh=new THREE.Mesh(geo,mat);mesh.renderOrder=0;grp.add(mesh);
   const ep=[];for(let i=0;i<m.edges.length;i+=3)ep.push(...c(m.edges[i],m.edges[i+1],m.edges[i+2]));
   const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ep,3));
-  grp.add(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0x111111})));
-  t.k=Math.max(m.L,m.D,m.H)*0.85;cam.position.set(200,200,200);cam.up.set(0,1,0);cam.zoom=1;ctl.target.set(0,0,0);cam.lookAt(0,0,0);t.rs();
+  const vis=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:t.xray?0xe8edf2:0x0d1014,transparent:true}));vis.renderOrder=2;grp.add(vis);
+  // 被擋住的邊：只畫在模型後面（GreaterDepth），黃色虛線，跟畫布上的隱藏線同色
+  const hid=new THREE.LineSegments(eg,new THREE.LineDashedMaterial({color:css('--hid'),dashSize:2.2,gapSize:1.6,transparent:true,depthFunc:THREE.GreaterDepth,depthWrite:false}));
+  hid.computeLineDistances();hid.renderOrder=1;hid.visible=!!t.xray;grp.add(hid);t.mesh=mesh;t.hid=hid;t.vis=vis;
+  t.k=Math.max(m.L,m.D,m.H)*0.85;t.anim=null;ctl.enabled=true;cam.position.set(200,200,200);cam.up.set(0,1,0);cam.zoom=1;ctl.target.set(0,0,0);cam.lookAt(0,0,0);t.rs();setVBtn('I');
 }
-function setView(three3){show3D=three3;$('three').style.display=three3?'block':'none';$('qimg').style.visibility=three3?'hidden':'visible';
-  $('lock').textContent=three3?'可旋轉：拖曳轉動、雙指或滾輪縮放':'視角已鎖定';$('flip').textContent=three3?'看題目圖':'看 3D 模型'}
+const VDIR={F:[0,0,1],T:[0,1,.0005],R:[1,0,0],I:[1,1,1]};
+function setVBtn(k){document.querySelectorAll('#vbar [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
+function viewTo(k){if(!three)return;const {THREE,cam,ctl}=three;ctl.target.set(0,0,0);three.anim={a:cam.position.clone().normalize(),b:new THREE.Vector3(...VDIR[k]).normalize(),t0:performance.now(),z0:cam.zoom};ctl.enabled=false;setVBtn(k)}
+function setXray(on){if(!three)return;three.xray=on;$('xray').classList.toggle('on',on);$('xray').setAttribute('aria-pressed',on);
+  if(three.mesh){const m=three.mesh.material;m.transparent=on;m.opacity=on?.3:1;m.needsUpdate=true;three.hid.visible=on;three.vis.material.color.set(on?0xe8edf2:0x0d1014)}}
+document.querySelectorAll('#vbar [data-v]').forEach(b=>b.onclick=()=>viewTo(b.dataset.v));
+$('xray').onclick=()=>setXray(!three?.xray);
+function setView(three3){show3D=three3;$('three').style.display=three3?'block':'none';$('qimg').style.visibility=three3?'hidden':'visible';$('vbar').hidden=!three3;$('vleg').hidden=!three3;$('lock').style.bottom=three3?'44px':'10px';
+  $('lock').textContent=three3?'拖曳旋轉、滾輪縮放；按上方按鈕看三視圖方向':'視角已鎖定';$('flip').textContent=three3?'看題目圖':'看 3D 模型'}
 $('flip').onclick=()=>setView(!show3D);
 $('reveal').onclick=async()=>{st.shown[st.cur]=!st.shown[st.cur];save();await showQ(false)};
 // ---------- question switching ----------
@@ -478,7 +504,7 @@ async function showQ(reset=true){
   $('reveal').textContent=sh?'收起答案':'公布答案';$('flip').hidden=!sh;
   document.querySelectorAll('#qs button').forEach((x,i)=>{x.classList.toggle('on',i===st.cur);x.setAttribute('aria-selected',i===st.cur)});
   if(reset){hist=[];fut=[];pts=[];setSel(null);fit()}else draw();
-  if(sh){try{await load3D();setView(true)}catch(e){setView(false);$('flip').hidden=true;msg('3D 模型載入失敗（可能是網路擋住 jsDelivr），答案比對不受影響')}}else setView(false);
+  if(sh){try{await load3D();setView(true)}catch(e){console.error(e);setView(false);$('flip').hidden=true;msg('3D 模型載入失敗，答案比對不受影響')}}else setView(false);
   score();prompt();
 }
 fetch('data.json').then(r=>r.json()).then(d=>{Q=d;
